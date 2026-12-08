@@ -1,4 +1,3 @@
-import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 
 import { screenings as legacyScreenings } from "@/app/lib/screenings";
@@ -99,16 +98,7 @@ function getLegacyPrograms() {
     });
 }
 
-async function getCachedScreeningSources() {
-  "use cache";
-
-  cacheLife({
-    stale: 60 * 60,
-    revalidate: 60 * 60 * 6,
-    expire: 60 * 60 * 24,
-  });
-  cacheTag("screenings:homepage");
-
+async function getScreeningSources() {
   const [newBeverly, aero, egyptian, directorsVillage, vista, nuart, academy] = await Promise.all([
     getNewBeverlyPrograms(),
     getAeroPrograms(),
@@ -143,12 +133,10 @@ async function getCachedScreeningSources() {
 }
 
 export async function getHomepagePrograms() {
-  const sourcesPromise = getCachedScreeningSources();
-
   await connection();
 
+  const sources = await getScreeningSources();
   const now = new Date();
-  const sources = await sourcesPromise;
   const programs = sources.programs
     .filter((program) => isProgramUpcoming(program.date, now))
     .sort((first, second) =>
